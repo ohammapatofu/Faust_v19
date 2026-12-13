@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Faust</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#262624" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link id="pwa-manifest" rel="manifest">
+<style>
+:root{--bg:#faf9f5;--side:#f0eee6;--card:#fff;--text:#1f1e1d;--sub:#73726c;--line:#e3e0d5;--accent:#2b9eac;--accent-t:#fff;--ai:#e4f2f4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262624;--side:#1f1e1d;--card:#30302e;--text:#f1efe8;--sub:#a3a199;--line:#3d3d3a;--ai:#233a3e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#262624;--side:#1f1e1d;--card:#30302e;--text:#f1efe8;--sub:#a3a199;--line:#3d3d3a;--ai:#233a3e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden}
+.app{display:flex;height:100%}
+aside{width:260px;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;flex-shrink:0}
+.brand{font:600 20px Georgia,"Noto Serif KR",serif;padding:4px 8px 12px}
+button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
+.new-wrap{position:relative}
+.new{display:flex;gap:8px;align-items:center;width:100%;padding:9px 10px;border-radius:10px;color:var(--accent);font-weight:600}
+.new:hover,.item:hover{background:var(--line)}
+.new-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:5px;z-index:30}
+.new-menu[hidden]{display:none}
+.new-opt{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:8px;font-size:14px;text-align:left}
+.new-opt:hover{background:var(--line)}
+.label{font-size:12px;color:var(--sub);padding:14px 10px 6px}
+.list{overflow-y:auto;flex:1;position:relative}
+.item{display:flex;align-items:center;width:100%;box-sizing:border-box;padding:7px 4px 7px 10px;border-radius:10px;cursor:pointer;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.item.is-folder{font-weight:600}
+.item.in-folder{padding-left:28px;position:relative}
+.item.in-folder::before{content:"";position:absolute;left:15px;top:0;bottom:0;width:1px;background:var(--line)}
+.item.in-folder::after{content:"";position:absolute;left:15px;top:50%;width:8px;height:1px;background:var(--line)}
+.item.in-folder.last-in-folder::before{bottom:50%}
+.item.drop-target{background:var(--accent) !important;color:var(--accent-t) !important;box-shadow:0 4px 12px rgba(43,158,172,.28);transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.item.drop-target .caret,.item.drop-target .fbadge,.item.drop-target .hd{color:var(--accent-t) !important}
+.item.pressing{background:var(--line);transform:scale(.99);transition:transform .12s ease,background .12s ease}
+.caret{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:4px;font-size:10px;color:var(--sub);transition:transform .15s ease;flex-shrink:0}
+.caret.closed{transform:rotate(-90deg)}
+.fbadge{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-right:6px;flex-shrink:0;color:var(--sub)}
+.fbadge svg{width:14px;height:14px;display:block}
+.nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rename-input{flex:1;min-width:0;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--text);font:inherit;font-weight:500;padding:1px 6px;outline:0}
+.hd{color:var(--sub);padding:2px 8px;font-size:16px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.mvg{transition:transform .18s ease}.dg{visibility:hidden}
+.gh{position:fixed;z-index:50;pointer-events:none;box-sizing:border-box;background:var(--card);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.22);overflow:hidden}
+.gh .item{background:transparent !important}
+.item.on{background:var(--line);font-weight:600}
+
+.ctx-menu{position:fixed;z-index:80;min-width:155px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:5px}
+.ctx-menu[hidden]{display:none}
+.ctx-btn{display:flex;align-items:center;width:100%;padding:8px 12px;border-radius:8px;font-size:14px;text-align:left}
+.ctx-btn[hidden]{display:none}
+.ctx-btn:hover{background:var(--line)}
+.ctx-btn.danger{color:#c93b2b}
+
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.menu{display:none;font-size:20px;padding:2px 8px}
+.sp{flex:1}
+.del{color:var(--sub);font-size:13px;padding:4px 8px;border-radius:8px}
+.del:hover{background:var(--line)}
+.keybox{display:flex;align-items:center;gap:6px}
+.keybox input{width:170px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:12px;outline:0}
+.keybox input:focus{border-color:var(--accent)}
+.keybox select{padding:5px 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:12px;outline:0;cursor:pointer}
+.scroll{flex:1;overflow-y:auto;padding:24px 16px 12px}
+.doc{max-width:720px;margin:0 auto}
+.folder-view{padding:24px 4px}
+.folder-title-input{width:100%;border:0;outline:0;background:none;color:var(--text);font:600 28px/1.3 Georgia,"Noto Serif KR",serif;padding:0 0 8px}
+.folder-sub{font-size:13px;color:var(--sub);margin-bottom:20px}
+.folder-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left}
+.fcard:hover{border-color:var(--accent)}
+.fcard-t{font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard-b{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title{width:100%;border:0;outline:0;background:none;color:var(--text);font:600 30px/1.3 Georgia,"Noto Serif KR",serif;padding:0 0 10px}
+#body{width:100%;min-height:42vh;border:0;outline:0;resize:none;background:none;color:var(--text);font:inherit;font-size:16px;line-height:1.8}
+.sug{margin-top:16px;background:var(--ai);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.sug h4{margin:0 0 8px;font-size:13px;color:var(--accent)}
+.sug .t{white-space:pre-wrap;line-height:1.7}
+.acts{display:flex;gap:8px;margin-top:12px}
+.pri{background:var(--accent);color:var(--accent-t);padding:7px 14px;border-radius:9px;font-weight:600}
+.ghost{padding:7px 14px;border-radius:9px;border:1px solid var(--line)}
+.bar{border-top:1px solid var(--line);padding:10px 16px 12px}
+.bar .in{max-width:720px;margin:0 auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:999px;font-size:13px}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.ask{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 6px 6px 14px}
+.ask input{flex:1;border:0;outline:0;background:none;color:var(--text);font:inherit;min-width:0}
+.ask button{background:var(--accent);color:var(--accent-t);border-radius:10px;padding:6px 14px;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.scrim{display:none}
+@media (max-width:720px){
+ aside{position:fixed;z-index:20;top:0;bottom:0;left:0;padding-top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-100%);transition:transform .2s}
+ .open aside{transform:none}
+ .open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10}
+ .menu{display:block}
+ #title{font-size:24px}
+ .keybox input{width:115px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside>
+ <div class="brand">Faust</div>
+ <div class="new-wrap" id="newWrap">
+  <button class="new" id="new" type="button">+ 새로 만들기</button>
+  <div class="new-menu" id="newMenu" hidden>
+   <button class="new-opt" id="newPageBtn" type="button"><span>새 페이지</span></button>
+   <button class="new-opt" id="newFolderBtn" type="button"><span>새 폴더</span></button>
+  </div>
+ </div>
+ <div class="label">목록</div>
+ <div class="list" id="list"></div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="ctx-menu" id="ctxMenu" hidden>
+ <button class="ctx-btn" id="ctxAddPage" type="button">페이지 추가하기</button>
+ <button class="ctx-btn" id="ctxRemoveFromFolder" type="button">폴더에서 빼내기</button>
+ <button class="ctx-btn" id="ctxRename" type="button">이름 바꾸기</button>
+ <button class="ctx-btn danger" id="ctxDelete" type="button">삭제</button>
+</div>
+<main>
+ <header>
+  <button class="menu" id="menu" aria-label="메뉴">☰</button>
+  <div class="keybox">
+   <select id="model" title="Gemini 모델 선택">
+    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+    <option value="gemini-flash-latest">gemini-flash-latest</option>
+    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+    <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+   </select>
+   <input id="apiKey" type="password" placeholder="Gemini API 키 입력" autocomplete="new-password" spellcheck="false">
+  </div>
+  <div class="sp"></div>
+  <span id="status" style="font-size:12px;color:var(--sub)"></span>
+  <button class="del" id="del">삭제</button>
+ </header>
+ <div class="scroll">
+  <div class="doc" id="docView">
+   <input id="title" placeholder="제목 없는 페이지" autocomplete="off">
+   <textarea id="body" placeholder="여기에 바로 메모를 시작하세요…"></textarea>
+   <div class="sug" id="sug" hidden>
+    <h4 id="sugh">Faust 제안</h4>
+    <div class="t" id="sugt"></div>
+    <div class="acts"><button class="pri" id="apply">적용</button><button class="ghost" id="undo" hidden>되돌리기</button><button class="ghost" id="drop">닫기</button></div>
+   </div>
+  </div>
+  <div class="doc folder-view" id="folderView" hidden>
+   <input class="folder-title-input" id="folderTitle" placeholder="새 폴더" autocomplete="off">
+   <div class="folder-sub" id="folderSub">폴더 내 페이지 0개 · 폴더를 꾹 눌러 페이지를 추가할 수 있어요</div>
+   <div class="folder-cards" id="folderCards"></div>
+  </div>
+ </div>
+ <div class="bar" id="aiBar"><div class="in">
+  <div class="chips">
+   <button class="chip" data-m="clean">정리하기</button>
+   <button class="chip" data-m="summary">요약하기</button>
+  </div>
+  <div class="ask"><input id="free" placeholder="Faust에게 이 페이지에 대해 시키기…"><button id="go">보내기</button></div>
+ </div></div>
+</main>
+</div>
+<script>
+// PWA Manifest & Service Worker 자동 등록 (크롬 앱 설치 지원)
+(function setupPWA(){
+ const svgIcon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#2b9eac"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Georgia,serif" font-weight="bold" font-size="290">F</text></svg>';
+ const iconUrl='data:image/svg+xml;base64,'+btoa(svgIcon);
+ const manifest={
+  name:"Faust",
+  short_name:"Faust",
+  start_url:location.href,
+  display:"standalone",
+  background_color:"#faf9f5",
+  theme_color:"#2b9eac",
+  icons:[{src:iconUrl,sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]
+ };
+ const mBlob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
+ document.getElementById("pwa-manifest").href=URL.createObjectURL(mBlob);
+ if("serviceWorker" in navigator){
+  const swCode="self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});";
+  const swBlob=new Blob([swCode],{type:"application/javascript"});
+  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+ }
+})();
+
+const $=id=>document.getElementById(id);
+let items=[],cur=null,pending=null,prev=null,activeCtl=null,renamingId=null,ctxTargetId=null;
+const KEY="ai-memo-notes-v2";
+const OLD_KEY="ai-memo-notes";
+const GEMINI_KEY_STORAGE="faust-gemini-api-key-v6";
+const GEMINI_MODEL_STORAGE="faust-gemini-model-v6";
+const DEFAULT_API_KEY="";
+const DEFAULT_MODEL="gemini-3.5-flash-lite";
+
+const FOLDER_SVG='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3.1l1.4 1.5h5.5c.7 0 1.2.5 1.2 1.2v6.1c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2V4.2z"/></svg>';
+
+function cleanKey(raw){
+ return String(raw||"").replace(/[^\x21-\x7E]/g,"").trim();
+}
+
+try{
+ const r=JSON.parse(localStorage.getItem(KEY)||"null");
+ if(r&&Array.isArray(r.items)){
+  items=r.items;cur=r.cur;
+ }else{
+  const old=JSON.parse(localStorage.getItem(OLD_KEY)||"null");
+  if(old&&Array.isArray(old.notes)){
+   items=old.notes.map(n=>({id:n.id,type:"page",parentId:null,title:n.title||"",body:n.body||""}));
+   cur=old.cur;
+  }
+ }
+}catch(e){}
+
+try{
+ const savedKey=cleanKey(localStorage.getItem(GEMINI_KEY_STORAGE));
+ $("apiKey").value=savedKey||DEFAULT_API_KEY;
+ const savedModel=localStorage.getItem(GEMINI_MODEL_STORAGE);
+ $("model").value=savedModel||DEFAULT_MODEL;
+}catch(e){
+ $("apiKey").value=DEFAULT_API_KEY;
+ $("model").value=DEFAULT_MODEL;
+}
+
+$("apiKey").oninput=e=>{
+ const cleaned=cleanKey(e.target.value);
+ if(e.target.value!==cleaned)e.target.value=cleaned;
+ try{localStorage.setItem(GEMINI_KEY_STORAGE,cleaned)}catch(err){}
+ $("status").textContent="";
+};
+$("model").onchange=e=>{try{localStorage.setItem(GEMINI_MODEL_STORAGE,e.target.value)}catch(err){}};
+
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({items,cur}))}catch(e){}}
+function mkPage(parentId=null){
+ const n={id:"p"+Date.now()+Math.random().toString(36).slice(2,5),type:"page",parentId,title:"",body:""};
+ if(parentId){
+  const fi=items.findIndex(x=>x.id===parentId);
+  if(fi>=0){
+   const f=items[fi];
+   f.collapsed=false;
+   items.splice(fi+1,0,n);
+  }else{
+   n.parentId=null;
+   items.unshift(n);
+  }
+ }else{
+  items.unshift(n);
+ }
+ cur=n.id;
+ return n;
+}
+function mkFolder(){
+ const f={id:"f"+Date.now()+Math.random().toString(36).slice(2,5),type:"folder",title:"새 폴더",collapsed:false};
+ items.unshift(f);
+ cur=f.id;
+ return f;
+}
+
+if(!items.length)mkPage(null);
+if(!items.find(x=>x.id===cur))cur=items[0].id;
+const active=()=>items.find(x=>x.id===cur);
+
+function visibleItems(){
+ const res=[];
+ for(let i=0;i<items.length;i++){
+  const it=items[i];
+  if(it.type==="folder"){
+   res.push(it);
+  }else if(it.parentId){
+   const parent=items.find(x=>x.id===it.parentId&&x.type==="folder");
+   if(!parent){
+    it.parentId=null;
+    res.push(it);
+   }else if(!parent.collapsed){
+    res.push(it);
+   }
+  }else{
+   res.push(it);
+  }
+ }
+ return res;
+}
+
+function hideCtxMenu(){
+ $("ctxMenu").hidden=true;
+ ctxTargetId=null;
+}
+
+function openCtxMenu(itemId,x,y){
+ const target=items.find(it=>it.id===itemId);
+ if(!target)return;
+ ctxTargetId=itemId;
+ $("ctxAddPage").hidden=target.type!=="folder";
+ $("ctxRemoveFromFolder").hidden=!(target.type==="page"&&Boolean(target.parentId));
+ const menu=$("ctxMenu");
+ menu.hidden=false;
+ const vw=window.innerWidth,vh=window.innerHeight;
+ const mw=menu.offsetWidth||155,mh=menu.offsetHeight||120;
+ const left=Math.max(8,Math.min(x,vw-mw-8));
+ const top=Math.max(8,Math.min(y,vh-mh-8));
+ menu.style.left=left+"px";
+ menu.style.top=top+"px";
+}
+
+function removeFromFolderById(targetId){
+ const target=items.find(x=>x.id===targetId);
+ if(!target||target.type!=="page"||!target.parentId)return;
+
+ const freshPage={
+  id:"p"+Date.now()+Math.random().toString(36).slice(2,6),
+  type:"page",
+  parentId:null,
+  title:target.title||"",
+  body:target.body||""
+ };
+
+ const remaining=items.filter(x=>x.id!==targetId);
+ remaining.push(freshPage);
+ items=remaining;
+ cur=freshPage.id;
+ persist();
+ load();
+}
+
+function deleteItemById(targetId){
+ const target=items.find(x=>x.id===targetId);
+ if(!target)return;
+ if(target.type==="folder"){
+  items.forEach(x=>{
+   if(x.parentId===target.id)x.parentId=null;
+  });
+  items=items.filter(x=>x.id!==target.id);
+ }else{
+  items=items.filter(x=>x.id!==target.id);
+ }
+ if(!items.length)mkPage(null);
+ if(!items.find(x=>x.id===cur))cur=items[0].id;
+ persist();
+ load();
+}
+
+function renderList(){
+ const l=$("list");l.textContent="";
+ const vis=visibleItems();
+ vis.forEach((n,idx)=>{
+  const r=document.createElement("div");
+  const isFolder=n.type==="folder";
+  const inFolder=!isFolder&&Boolean(n.parentId);
+  const next=vis[idx+1];
+  const isLastInFolder=inFolder&&(!next||next.parentId!==n.parentId);
+  r.className="item"+(n.id===cur?" on":"")+(isFolder?" is-folder":"")+(inFolder?" in-folder":"")+(isLastInFolder?" last-in-folder":"");
+  r.dataset.id=n.id;
+  r.dataset.type=n.type;
+  if(n.parentId)r.dataset.parentId=n.parentId;
+
+  if(isFolder){
+   const caret=document.createElement("span");
+   caret.className="caret"+(n.collapsed?" closed":"");
+   caret.textContent="▼";
+   caret.onclick=e=>{
+    e.stopPropagation();
+    n.collapsed=!n.collapsed;
+    persist();
+    renderList();
+   };
+   const icon=document.createElement("span");
+   icon.className="fbadge";
+   icon.innerHTML=FOLDER_SVG;
+   r.append(caret,icon);
+  }
+
+  if(renamingId===n.id){
+   const inp=document.createElement("input");
+   inp.className="rename-input";
+   inp.value=n.title||(isFolder?"새 폴더":"");
+   inp.onclick=e=>e.stopPropagation();
+   inp.onpointerdown=e=>e.stopPropagation();
+   let committed=false;
+   const commit=()=>{
+    if(committed)return;
+    committed=true;
+    const val=inp.value.trim();
+    if(isFolder){
+     n.title=val||"새 폴더";
+    }else if(val){
+     n.title=val;
+    }
+    renamingId=null;
+    persist();
+    load();
+   };
+   inp.onkeydown=e=>{
+    if(e.key==="Enter"){e.preventDefault();commit();}
+    else if(e.key==="Escape"){committed=true;renamingId=null;renderList();}
+   };
+   inp.onblur=commit;
+   r.appendChild(inp);
+   setTimeout(()=>{inp.focus();inp.select();},0);
+  }else{
+   const nm=document.createElement("span");
+   nm.className="nm";
+   nm.textContent=isFolder
+    ?(n.title||"새 폴더")
+    :(n.title||n.body.split("\n")[0]||"제목 없는 페이지");
+   r.appendChild(nm);
+  }
+
+  const h=document.createElement("span");
+  h.className="hd";
+  h.textContent="=";
+  h.onclick=e=>e.stopPropagation();
+  h.onpointerdown=e=>{
+   e.preventDefault();e.stopPropagation();
+   hideCtxMenu();
+   h.setPointerCapture(e.pointerId);
+   startDrag(e,r,h);
+  };
+  r.appendChild(h);
+
+  let pressTimer=null,startX=0,startY=0,longPressed=false;
+  const clearPress=()=>{
+   if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}
+   r.classList.remove("pressing");
+  };
+
+  r.onpointerdown=e=>{
+   if(e.button===2||e.pointerType==="mouse"&&e.button===2)return;
+   if(renamingId===n.id)return;
+   longPressed=false;
+   startX=e.clientX;
+   startY=e.clientY;
+   r.classList.add("pressing");
+   pressTimer=setTimeout(()=>{
+    pressTimer=null;
+    longPressed=true;
+    r.classList.remove("pressing");
+    cur=n.id;
+    persist();
+    load();
+    openCtxMenu(n.id,startX,startY);
+   },500);
+  };
+
+  r.onpointermove=e=>{
+   if(!pressTimer)return;
+   if(Math.hypot(e.clientX-startX,e.clientY-startY)>8)clearPress();
+  };
+
+  r.onpointerup=r.onpointercancel=clearPress;
+
+  r.oncontextmenu=e=>{
+   e.preventDefault();
+   clearPress();
+   cur=n.id;
+   persist();
+   load();
+   openCtxMenu(n.id,e.clientX,e.clientY);
+  };
+
+  r.onclick=()=>{
+   if(longPressed){longPressed=false;return;}
+   if(renamingId===n.id)return;
+   cur=n.id;
+   persist();
+   load();
+   if(!isFolder)$("app").classList.remove("open");
+  };
+
+  l.appendChild(r);
+ });
+}
+
+function startDrag(e,itemEl,h){
+ const cont=itemEl.parentElement;
+ const els=[...cont.children];
+ const draggedId=itemEl.dataset.id;
+ const draggedObj=items.find(x=>x.id===draggedId);
+ if(!draggedObj)return;
+
+ const isLockedInFolder=(draggedObj.type==="page"&&Boolean(draggedObj.parentId));
+ const lockedFolderId=isLockedInFolder?draggedObj.parentId:null;
+
+ let blockEls=[itemEl];
+ if(draggedObj.type==="folder"){
+  const di=els.indexOf(itemEl);
+  for(let k=di+1;k<els.length;k++){
+   if(els[k].dataset.parentId===draggedId)blockEls.push(els[k]);
+   else break;
+  }
+ }
+
+ const blockSet=new Set(blockEls);
+ const R=els.map(x=>x.getBoundingClientRect());
+ const firstIdx=els.indexOf(blockEls[0]);
+ const blockHeight=blockEls.reduce((acc,el)=>acc+R[els.indexOf(el)].height,0);
+ const top0=R[0].top;
+ const grab=e.clientY-R[firstIdx].top;
+
+ const others=els.filter(x=>!blockSet.has(x));
+ const oi=others.map(x=>els.indexOf(x));
+ const P=[0];
+ oi.forEach((k,i)=>P.push(P[i]+R[k].height));
+
+ let minTi=0;
+ let maxTi=others.length;
+ if(isLockedInFolder){
+  const folderOtherIdx=others.findIndex(x=>x.dataset.id===lockedFolderId);
+  if(folderOtherIdx>=0){
+   minTi=folderOtherIdx+1;
+   let endIdx=minTi;
+   while(endIdx<others.length&&others[endIdx].dataset.parentId===lockedFolderId)endIdx++;
+   maxTi=endIdx;
+  }
+ }
+
+ const g=document.createElement("div");
+ g.className="gh";
+ g.style.cssText="left:"+R[firstIdx].left+"px;top:"+R[firstIdx].top+"px;width:"+R[firstIdx].width+"px;height:"+blockHeight+"px";
+ blockEls.forEach(el=>{
+  const cl=el.cloneNode(true);
+  g.appendChild(cl);
+  el.classList.add("dg");
+ });
+ document.body.appendChild(g);
+ els.forEach(x=>x.classList.add("mvg"));
+
+ let ti=0;
+ for(let k=0;k<=others.length;k++){
+  if(oi[k]===undefined||oi[k]>firstIdx){ti=k;break;}
+ }
+ ti=Math.max(minTi,Math.min(maxTi,ti));
+
+ let candidateFolderEl=null;
+ let readyFolderEl=null;
+ let folderHoverTimer=null;
+ const FOLDER_DWELL_MS=420;
+
+ const clearHover=()=>{
+  if(folderHoverTimer){
+   clearTimeout(folderHoverTimer);
+   folderHoverTimer=null;
+  }
+  candidateFolderEl=null;
+  if(readyFolderEl){
+   readyFolderEl.classList.remove("drop-target");
+   readyFolderEl=null;
+  }
+ };
+
+ const place=gt=>{
+  const cy=gt+blockHeight/2;
+
+  if(draggedObj.type==="page"&&!isLockedInFolder){
+   let validSlots=[0];
+   for(let k=1;k<=others.length;k++){
+    const prevEl=others[k-1];
+    const nextEl=others[k];
+    const prevIsFolderOrChild=(prevEl.dataset.type==="folder"||Boolean(prevEl.dataset.parentId));
+    const nextIsChild=(nextEl&&Boolean(nextEl.dataset.parentId));
+    if(prevIsFolderOrChild&&nextIsChild)continue;
+    validSlots.push(k);
+   }
+   let b=validSlots[0],bd=1e9;
+   for(const k of validSlots){
+    const d=Math.abs(top0+P[k]+blockHeight/2-cy);
+    if(d<bd){bd=d;b=k}
+   }
+   ti=b;
+  }else{
+   let b=minTi,bd=1e9;
+   for(let k=minTi;k<=maxTi;k++){
+    const d=Math.abs(top0+P[k]+blockHeight/2-cy);
+    if(d<bd){bd=d;b=k}
+   }
+   ti=b;
+  }
+
+  others.forEach((x,j)=>{
+   const shift=(j>=ti?blockHeight:0);
+   x.style.transform="translateY("+(top0+P[j]+shift-R[oi[j]].top)+"px)";
+  });
+
+  if(draggedObj.type==="page"&&!isLockedInFolder){
+   let hovered=null;
+   let bestDist=1e9;
+   for(let j=0;j<others.length;j++){
+    const oEl=others[j];
+    if(oEl.dataset.type==="folder"){
+     const oTop=top0+P[j]+(j>=ti?blockHeight:0);
+     const oH=R[oi[j]].height;
+     const oCenter=oTop+oH/2;
+     const dist=Math.abs(cy-oCenter);
+     if(dist<=oH*0.55 && dist<bestDist){
+      bestDist=dist;
+      hovered=oEl;
+     }
+    }
+   }
+
+   if(!hovered){
+    clearHover();
+   }else if(hovered!==candidateFolderEl){
+    clearHover();
+    candidateFolderEl=hovered;
+    folderHoverTimer=setTimeout(()=>{
+     folderHoverTimer=null;
+     if(candidateFolderEl===hovered){
+      hovered.classList.add("drop-target");
+      readyFolderEl=hovered;
+     }
+    },FOLDER_DWELL_MS);
+   }
+  }else{
+   clearHover();
+  }
+ };
+
+ place(R[firstIdx].top);
+
+ h.onpointermove=ev=>{
+  let gt=ev.clientY-grab;
+  if(isLockedInFolder){
+   const minGt=top0+P[minTi];
+   const maxGt=top0+P[maxTi];
+   gt=Math.max(minGt,Math.min(maxGt,gt));
+  }
+  g.style.top=gt+"px";
+  place(gt);
+ };
+
+ h.onpointerup=h.onpointercancel=()=>{
+  h.onpointermove=h.onpointerup=h.onpointercancel=null;
+  const targetFolderId=readyFolderEl?readyFolderEl.dataset.id:null;
+  const targetFolderRect=readyFolderEl?readyFolderEl.getBoundingClientRect():null;
+  clearHover();
+
+  if(targetFolderId&&targetFolderRect){
+   g.style.transition="top .15s ease,transform .15s ease,opacity .15s ease";
+   g.style.top=targetFolderRect.top+"px";
+   g.style.transform="scale(.95)";
+   g.style.opacity="0.4";
+  }else{
+   g.style.transition="top .15s ease";
+   g.style.top=(top0+P[ti])+"px";
+  }
+
+  setTimeout(()=>{
+   g.remove();
+   els.forEach(x=>{x.classList.remove("mvg","dg");x.style.transform=""});
+
+   if(draggedObj.type==="folder"){
+    const folderChildren=items.filter(x=>x.parentId===draggedId);
+    const movingIds=new Set([draggedId,...folderChildren.map(x=>x.id)]);
+    const remaining=items.filter(x=>!movingIds.has(x.id));
+
+    const nextOtherEl=others[ti];
+    let insertIdx=remaining.length;
+    if(nextOtherEl){
+     const refId=nextOtherEl.dataset.id;
+     const refObj=remaining.find(x=>x.id===refId);
+     if(refObj){
+      if(refObj.parentId){
+       const pIdx=remaining.findIndex(x=>x.id===refObj.parentId);
+       let endIdx=pIdx+1;
+       while(endIdx<remaining.length&&remaining[endIdx].parentId===refObj.parentId)endIdx++;
+       insertIdx=endIdx;
+      }else{
+       insertIdx=remaining.findIndex(x=>x.id===refId);
+      }
+     }
+    }
+    remaining.splice(insertIdx,0,draggedObj,...folderChildren);
+    items=remaining;
+   }else if(isLockedInFolder){
+    const remaining=items.filter(x=>x.id!==draggedId);
+    draggedObj.parentId=lockedFolderId;
+    const nextEl=others[ti];
+    if(nextEl&&nextEl.dataset.parentId===lockedFolderId){
+     const idx=remaining.findIndex(x=>x.id===nextEl.dataset.id);
+     remaining.splice(idx,0,draggedObj);
+    }else{
+     const fIdx=remaining.findIndex(x=>x.id===lockedFolderId);
+     let endIdx=fIdx+1;
+     while(endIdx<remaining.length&&remaining[endIdx].parentId===lockedFolderId)endIdx++;
+     remaining.splice(endIdx,0,draggedObj);
+    }
+    items=remaining;
+   }else{
+    const remaining=items.filter(x=>x.id!==draggedId);
+    if(targetFolderId){
+     const fObj=remaining.find(x=>x.id===targetFolderId);
+     if(fObj)fObj.collapsed=false;
+     draggedObj.parentId=targetFolderId;
+     const fIdx=remaining.findIndex(x=>x.id===targetFolderId);
+     remaining.splice(fIdx+1,0,draggedObj);
+     items=remaining;
+    }else{
+     draggedObj.parentId=null;
+     const prevEl=others[ti-1];
+     const nextEl=others[ti];
+     if(prevEl){
+      const prevId=prevEl.dataset.id;
+      const prevObj=remaining.find(x=>x.id===prevId);
+      if(prevObj){
+       const ownerFolderId=prevObj.type==="folder"?prevObj.id:(prevObj.parentId||null);
+       if(ownerFolderId){
+        const fIdx=remaining.findIndex(x=>x.id===ownerFolderId);
+        let endIdx=fIdx+1;
+        while(endIdx<remaining.length&&remaining[endIdx].parentId===ownerFolderId)endIdx++;
+        remaining.splice(endIdx,0,draggedObj);
+       }else{
+        const pIdx=remaining.findIndex(x=>x.id===prevObj.id);
+        remaining.splice(pIdx+1,0,draggedObj);
+       }
+      }else{
+       remaining.push(draggedObj);
+      }
+     }else if(nextEl){
+      const nextObj=remaining.find(x=>x.id===nextEl.dataset.id);
+      const insertIdx=nextObj?remaining.findIndex(x=>x.id===nextObj.id):0;
+      remaining.splice(Math.max(0,insertIdx),0,draggedObj);
+     }else{
+      remaining.unshift(draggedObj);
+     }
+     items=remaining;
+    }
+   }
+
+   persist();
+   renderList();
+   if(active()&&active().type==="folder")renderFolderView(active());
+  },170);
+ };
+}
+
+function renderFolderView(f){
+ $("folderTitle").value=f.title||"";
+ const children=items.filter(x=>x.parentId===f.id);
+ $("folderSub").textContent=`폴더 내 페이지 ${children.length}개 · 목록에서 폴더를 꾹 눌러 '페이지 추가하기'를 선택할 수 있어요`;
+ const box=$("folderCards");
+ box.textContent="";
+ children.forEach(c=>{
+  const card=document.createElement("button");
+  card.type="button";
+  card.className="fcard";
+  const t=document.createElement("div");
+  t.className="fcard-t";
+  t.textContent=c.title||c.body.split("\n")[0]||"제목 없는 페이지";
+  const b=document.createElement("div");
+  b.className="fcard-b";
+  b.textContent=c.body.trim()||"내용 없음";
+  card.append(t,b);
+  card.onclick=()=>{cur=c.id;persist();load()};
+  box.appendChild(card);
+ });
+}
+
+function load(){
+ const n=active();
+ if(!n)return;
+ hideSug();
+ renderList();
+ if(n.type==="folder"){
+  $("docView").hidden=true;
+  $("aiBar").hidden=true;
+  $("folderView").hidden=false;
+  renderFolderView(n);
+ }else{
+  $("folderView").hidden=true;
+  $("docView").hidden=false;
+  $("aiBar").hidden=false;
+  $("title").value=n.title||"";
+  $("body").value=n.body||"";
+  fit();
+ }
+}
+
+function fit(){const b=$("body");b.style.height="auto";b.style.height=Math.max(b.scrollHeight,200)+"px"}
+function edit(){
+ const n=active();
+ if(!n||n.type!=="page")return;
+ n.title=$("title").value;
+ n.body=$("body").value;
+ fit();persist();renderList();
+}
+$("title").oninput=edit;
+$("body").oninput=edit;
+
+$("folderTitle").oninput=()=>{
+ const n=active();
+ if(!n||n.type!=="folder")return;
+ n.title=$("folderTitle").value;
+ persist();renderList();
+};
+
+$("ctxAddPage").onclick=()=>{
+ if(!ctxTargetId)return;
+ const folderId=ctxTargetId;
+ hideCtxMenu();
+ mkPage(folderId);
+ persist();
+ load();
+ $("body").focus();
+ $("app").classList.remove("open");
+};
+
+$("ctxRemoveFromFolder").onclick=()=>{
+ if(!ctxTargetId)return;
+ const id=ctxTargetId;
+ hideCtxMenu();
+ removeFromFolderById(id);
+};
+
+$("ctxRename").onclick=()=>{
+ if(!ctxTargetId)return;
+ renamingId=ctxTargetId;
+ hideCtxMenu();
+ renderList();
+};
+
+$("ctxDelete").onclick=()=>{
+ if(!ctxTargetId)return;
+ const id=ctxTargetId;
+ hideCtxMenu();
+ deleteItemById(id);
+};
+
+function closeNewMenu(){$("newMenu").hidden=true}
+$("new").onclick=e=>{
+ e.stopPropagation();
+ hideCtxMenu();
+ $("newMenu").hidden=!$("newMenu").hidden;
+};
+document.addEventListener("click",e=>{
+ if(!$("newWrap").contains(e.target))closeNewMenu();
+ if(!$("ctxMenu").contains(e.target)&&!e.target.closest(".item"))hideCtxMenu();
+});
+
+$("newPageBtn").onclick=()=>{
+ closeNewMenu();
+ mkPage(null);
+ persist();
+ load();
+ $("body").focus();
+ $("app").classList.remove("open");
+};
+
+$("newFolderBtn").onclick=()=>{
+ closeNewMenu();
+ mkFolder();
+ persist();
+ load();
+ $("folderTitle").focus();
+ $("folderTitle").select();
+};
+
+$("del").onclick=()=>{
+ const target=active();
+ if(!target)return;
+ if($("del").dataset.c!=="1"){
+  $("del").dataset.c="1";
+  $("del").textContent=target.type==="folder"?"폴더 삭제(하위 페이지 유지)?":"한 번 더 누르면 삭제";
+  setTimeout(()=>{$("del").dataset.c="";$("del").textContent="삭제"},2500);
+  return;
+ }
+ $("del").dataset.c="";$("del").textContent="삭제";
+ deleteItemById(target.id);
+};
+
+$("menu").onclick=()=>$("app").classList.add("open");
+$("scrim").onclick=()=>$("app").classList.remove("open");
+function hideSug(){$("sug").hidden=true;pending=null}
+
+const P={
+ clean:["정리 및 사실 확인","아래 메모를 보기 좋게 다시 정리하고, 메모에 적힌 내용 중 객관적 사실과 다른 부분(연도, 인물, 역사·과학적 오류, 수치 오류 등)이 있다면 함께 알려줘.\n\n[작성 규칙]\n1. 먼저 서로 관련 있는 내용끼리 묶고, 소제목(예: ■ 제목)과 짧은 항목(- )으로 깔끔하게 구조화해. 원문에 없는 내용은 지어내지 마.\n2. 메모 안에 사실이 아닌 내용이나 오류가 발견되면, 본문 정리가 끝난 맨 아래에 한 줄 띄우고 '■ 사실 확인' 소제목을 만든 뒤 잘못된 부분과 올바른 사실을 항목(- )으로 간결하게 짚어줘.\n3. 만약 메모에 사실과 다른 내용이 전혀 없다면 '■ 사실 확인' 항목은 쓰지 말고 정리된 본문만 출력해.\n4. 마크다운 기호(#, **)와 불필요한 인사말은 절대 쓰지 마."],
+ summary:["요약 (페이지는 그대로예요)","아래 메모를 빠르게 훑어볼 수 있게 메모에 적힌 내용 안에서만 핵심을 3~5개의 짧은 항목(- )으로 요약해줘. 메모에 없는 내용, 추측, 조언, 의견은 절대 덧붙이지 말고, 메모에 쓰인 표현을 최대한 그대로 활용해. 마크다운 기호(#, **)는 쓰지 마."]
+};
+
+async function askGemini(prompt,{signal,onText}={}){
+ const apiKey=cleanKey($("apiKey").value)||DEFAULT_API_KEY;
+ const model=$("model").value||DEFAULT_MODEL;
+ if(!apiKey)throw new Error("NO_KEY");
+
+ const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+ const res=await fetch(url,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   "x-goog-api-key":apiKey
+  },
+  signal,
+  body:JSON.stringify({
+   systemInstruction:{
+    parts:[{text:"당신은 메모장 안의 AI 도우미입니다. 한국어로 답하고, 군더더기 인사 없이 요청된 결과만 출력하세요."}]
+   },
+   contents:[{role:"user",parts:[{text:prompt}]}]
+  })
+ });
+
+ if(!res.ok){
+  let msg="HTTP "+res.status;
+  try{
+   const errJson=await res.json();
+   if(errJson?.error?.message)msg=errJson.error.message;
+  }catch(e){}
+  throw new Error(msg);
+ }
+
+ const reader=res.body.getReader();
+ const decoder=new TextDecoder();
+ let fullText="",buffer="";
+
+ while(true){
+  const {done,value}=await reader.read();
+  if(done)break;
+  buffer+=decoder.decode(value,{stream:true});
+  const lines=buffer.split("\n");
+  buffer=lines.pop()||"";
+
+  for(const line of lines){
+   if(!line.startsWith("data: "))continue;
+   const raw=line.slice(6).trim();
+   if(!raw||raw==="[DONE]")continue;
+   try{
+    const parsed=JSON.parse(raw);
+    const parts=parsed?.candidates?.[0]?.content?.parts||[];
+    const chunk=parts.map(p=>p.text||"").join("");
+    if(chunk){
+     fullText+=chunk;
+     if(onText)onText({text:fullText});
+    }
+   }catch(e){}
+  }
+ }
+ return {text:fullText};
+}
+
+async function run(mode,extra){
+ const n=active();
+ if(!n||n.type!=="page")return;
+ if(!n.body.trim()&&!n.title.trim()){$("status").textContent="먼저 메모를 조금 써주세요";return}
+ if(!(cleanKey($("apiKey").value)||DEFAULT_API_KEY)){
+  $("status").textContent="상단에 Gemini API 키를 입력하세요";
+  $("apiKey").focus();
+  return;
+ }
+ $("status").textContent="";
+ const [label,inst]=extra?["Faust 답변",extra]:P[mode];
+ const btns=document.querySelectorAll(".chip,#go");btns.forEach(b=>b.disabled=true);
+ $("sug").hidden=false;$("sugh").textContent=label;$("sugt").textContent="생각하는 중…";$("apply").hidden=true;$("undo").hidden=true;
+
+ if(activeCtl)activeCtl.abort();
+ const ctl=new AbortController();
+ activeCtl=ctl;
+
+ try{
+  const prompt="요청: "+inst+(extra?"\n\n(요청이 메모를 고쳐 쓰라는 뜻이면 고친 본문만 출력)":"")+"\n\n제목: "+n.title+"\n본문:\n"+n.body;
+  const r=await askGemini(prompt,{signal:ctl.signal,onText:({text})=>{$("sugt").textContent=text}});
+  if(mode==="clean"){
+   prev={id:n.id,body:n.body};n.body=r.text;persist();if(cur===n.id)load();
+   $("sug").hidden=false;$("sugh").textContent="정리 및 사실 확인 완료";$("sugt").textContent="페이지를 정리하고 사실이 아닌 내용이 있는지 확인했어요. 마음에 안 들면 되돌릴 수 있어요.";$("apply").hidden=true;$("undo").hidden=false;
+  }else if(mode==="summary"){
+   pending=null;$("sugt").textContent=r.text;
+  }else{
+   pending={mode:"replace",text:r.text};$("sugt").textContent=r.text;$("apply").hidden=false;$("apply").textContent="본문에 적용";
+  }
+ }catch(e){
+  if(e.name==="AbortError")return;
+  $("sugt").textContent=e.message==="NO_KEY"
+   ?"상단 입력칸에 Gemini API 키를 먼저 입력해주세요."
+   :"Gemini 호출에 실패했어요 ("+e.message+")";
+ }finally{
+  btns.forEach(b=>b.disabled=false);
+ }
+}
+
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>run(c.dataset.m));
+$("go").onclick=()=>{const v=$("free").value.trim();if(v){run("free",v);$("free").value=""}};
+$("free").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)$("go").click()};
+$("apply").onclick=()=>{
+ if(!pending)return;const n=active();
+ if(pending.mode==="continue")n.body=n.body.replace(/\s+$/,"")+"\n\n"+pending.text;
+ else if(pending.mode==="summary")n.body="요약: "+pending.text+"\n\n"+n.body;
+ else n.body=pending.text;
+ persist();load();
+};
+$("drop").onclick=hideSug;
+$("undo").onclick=()=>{if(!prev)return;const n=items.find(x=>x.id===prev.id);if(n){n.body=prev.body;persist();if(cur===n.id)load()}prev=null;hideSug()};
+load();
+</script>
+</body>
+</html>
