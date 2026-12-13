@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#262624" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link id="pwa-manifest" rel="manifest">
+<link rel="manifest" href="manifest.json">
 <style>
 :root{--bg:#faf9f5;--side:#f0eee6;--card:#fff;--text:#1f1e1d;--sub:#73726c;--line:#e3e0d5;--accent:#2b9eac;--accent-t:#fff;--ai:#e4f2f4;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -169,27 +169,7 @@ button:disabled{opacity:.5;cursor:default}
 </main>
 </div>
 <script>
-// PWA Manifest & Service Worker 자동 등록 (크롬 앱 설치 지원)
-(function setupPWA(){
- const svgIcon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#2b9eac"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Georgia,serif" font-weight="bold" font-size="290">F</text></svg>';
- const iconUrl='data:image/svg+xml;base64,'+btoa(svgIcon);
- const manifest={
-  name:"Faust",
-  short_name:"Faust",
-  start_url:location.href,
-  display:"standalone",
-  background_color:"#faf9f5",
-  theme_color:"#2b9eac",
-  icons:[{src:iconUrl,sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]
- };
- const mBlob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
- document.getElementById("pwa-manifest").href=URL.createObjectURL(mBlob);
- if("serviceWorker" in navigator){
-  const swCode="self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});";
-  const swBlob=new Blob([swCode],{type:"application/javascript"});
-  navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
- }
-})();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js');}
 
 const $=id=>document.getElementById(id);
 let items=[],cur=null,pending=null,prev=null,activeCtl=null,renamingId=null,ctxTargetId=null;
